@@ -12,7 +12,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/path" \
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
-            zricethezav/gitleaks:latest detect --source=/path --verbose
+            zricethezav/gitleaks:v8.30.1 detect --source=/path --verbose
 
   image:
     runs-on: ubuntu-latest
@@ -21,9 +21,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Construire l'image
         run: docker build -t my-app:${{ github.sha }} .
+
+      # Premier niveau : HIGH avertit mais ne bloque pas (--exit-code 0).
+      # First level: HIGH warns but does not block (--exit-code 0).
+      - name: Avertissement Trivy sur HIGH
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0 image \
+            --exit-code 0 --severity HIGH \
+            my-app:${{ github.sha }}
+
+      # Second niveau : CRITICAL bloque la chaine (--exit-code 1).
+      # Second level: CRITICAL blocks the pipeline (--exit-code 1).
       - name: Scanner l'image avec Trivy
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy:latest image \
+            aquasec/trivy:0.77.0 image \
             --exit-code 1 --severity CRITICAL \
             my-app:${{ github.sha }}
