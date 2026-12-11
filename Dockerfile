@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:14
 
 WORKDIR /app
 COPY app.js config.js ./
